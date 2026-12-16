@@ -2,7 +2,11 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon.png">
 <title>Dynamic Player & LRC Maker</title>
 <style>
   :root {
@@ -45,6 +49,7 @@
     color: var(--text-active);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
     height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -59,7 +64,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 10px;
-    padding: 10px 18px;
+    padding: calc(10px + env(safe-area-inset-top)) 18px 10px;
     background: rgba(0, 0, 0, 0.35);
     backdrop-filter: blur(12px);
     z-index: 30;
@@ -384,7 +389,6 @@
     gap: 6px;
   }
 
-  /* 時間平移工具列 */
   .shift-bar {
     display: flex;
     flex-wrap: wrap;
@@ -483,7 +487,6 @@
     border-color: var(--accent);
   }
 
-  /* 可點擊編輯的時間標籤 */
   .tap-time {
     font-family: monospace;
     font-size: 12.5px;
@@ -504,7 +507,6 @@
 
   .tap-time.empty { color: rgba(255, 255, 255, 0.4); }
 
-  /* 行內可編輯歌詞輸入框 */
   .tap-text-input {
     flex: 1;
     min-width: 0;
@@ -519,17 +521,13 @@
     user-select: text;
   }
 
-  .tap-text-input:hover {
-    background: rgba(255, 255, 255, 0.06);
-  }
-
+  .tap-text-input:hover { background: rgba(255, 255, 255, 0.06); }
   .tap-text-input:focus {
     background: rgba(0, 0, 0, 0.45);
     border-color: rgba(255, 255, 255, 0.35);
     color: #fff;
   }
 
-  /* 單行操作按鈕（定位游標 / 插入行 / 刪除行） */
   .row-actions {
     display: flex;
     align-items: center;
@@ -578,7 +576,7 @@
 
   /* 底部播放器控制列 */
   .player-controls {
-    padding: 10px 18px 16px;
+    padding: 10px 18px calc(16px + env(safe-area-inset-bottom));
     background: rgba(0, 0, 0, 0.42);
     backdrop-filter: blur(12px);
     display: flex;
@@ -653,9 +651,10 @@
     </div>
 
     <div class="file-actions">
+      <!-- 移除 accept 屬性，解除 iOS 對 .lrc 自訂副檔名的過濾反灰限制 -->
       <label class="btn btn-primary" title="可同時多選多首音訊與多份 .lrc 歌詞檔，自動依同名配對">
         📂 批量匯入歌單與歌詞
-        <input type="file" id="batchInput" accept="audio/*,.lrc,.txt" multiple>
+        <input type="file" id="batchInput" multiple>
       </label>
       <button class="btn" id="togglePlaylistBtn">📃 清單 (<span id="playlistCount">0</span>)</button>
     </div>
@@ -674,6 +673,7 @@
         </div>
 
         <div class="control-group" id="sizeGroup">
+          <span class="group-label">字級</span>
           <span class="group-label">字級</span>
 		  <button class="seg-btn" data-size="24px">迷你</button>
           <button class="seg-btn" data-size="30px">小</button>
@@ -709,7 +709,7 @@
             <div class="playlist-empty">
               尚未匯入歌曲。<br>
               點擊上方「📂 批量匯入歌單與歌詞」<br>
-              可一次全選 MP3 與同名 .lrc 檔！
+              在 iPhone 檔案 App 內選取歌曲與 .lrc 即可！
             </div>
           </div>
         </aside>
@@ -719,7 +719,6 @@
     <!-- 分頁 2：打拍子與編輯 LRC -->
     <div class="view-panel" id="makerView">
       <div class="maker-container">
-        <!-- 左側：貼上純文字歌詞 -->
         <div class="maker-box">
           <div class="maker-box-header">
             <span>1. 貼上純文字歌詞（每行一句）</span>
@@ -729,7 +728,6 @@
 也可以直接點擊右側「載入目前LRC」來編輯已有的歌詞時間軸。"></textarea>
         </div>
 
-        <!-- 右側：可編輯清單 + 時間平移 + 打拍子 -->
         <div class="maker-box">
           <div class="maker-box-header">
             <span>2. 點擊文字可改字、增刪行或打拍</span>
@@ -740,7 +738,6 @@
             </div>
           </div>
 
-          <!-- 整體時間平移列 -->
           <div class="shift-bar">
             <span>⏩ 所有時間平移（負數提早 / 正數延後）：</span>
             <div class="shift-controls">
@@ -784,7 +781,6 @@
   const viewport = document.getElementById('viewport');
   const trackTitle = document.getElementById('trackTitle');
 
-  // 播放清單與模式控制 DOM
   const togglePlaylistBtn = document.getElementById('togglePlaylistBtn');
   const closePlaylistBtn = document.getElementById('closePlaylistBtn');
   const clearPlaylistBtn = document.getElementById('clearPlaylistBtn');
@@ -795,7 +791,6 @@
   const nextTrackBtn = document.getElementById('nextTrackBtn');
   const playModeBtn = document.getElementById('playModeBtn');
 
-  // 打拍子與編輯相關 DOM
   const rawLyricsInput = document.getElementById('rawLyricsInput');
   const loadRawLyricsBtn = document.getElementById('loadRawLyricsBtn');
   const importCurrentLrcBtn = document.getElementById('importCurrentLrcBtn');
@@ -820,7 +815,6 @@
   ];
   let playModeIdx = 0;
 
-  // 右側編輯與打拍清單資料：[{ text: string, time: number | null }]
   let tapLines = [];
   let tapCursor = 0;
 
@@ -908,22 +902,29 @@
     playlist.forEach(item => map.set(item.key, item));
 
     const lrcPromises = [];
+    const audioExts = ['mp3', 'm4a', 'wav', 'flac', 'ogg', 'aac', 'wma', 'opus', 'alac', 'aiff'];
 
     for (const file of files) {
       const title = getBaseName(file.name);
       const key = normalizeKey(title);
-      const ext = file.name.split('.').pop().toLowerCase();
+      const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
+
+      const isLrc = (ext === 'lrc' || ext === 'txt');
+      const isAudio = file.type.startsWith('audio/') || audioExts.includes(ext);
+
+      // 略過非音訊也非歌詞的雜檔（例如誤選到圖片或 json）
+      if (!isLrc && !isAudio) continue;
 
       if (!map.has(key)) {
         map.set(key, { key, title, audioUrl: null, lrcText: null });
       }
       const entry = map.get(key);
 
-      if (ext === 'lrc' || ext === 'txt') {
+      if (isLrc) {
         lrcPromises.push(
           readFileAsText(file).then(text => { entry.lrcText = text; })
         );
-      } else if (file.type.startsWith('audio/') || ['mp3', 'm4a', 'wav', 'flac', 'ogg', 'aac'].includes(ext)) {
+      } else if (isAudio) {
         if (entry.audioUrl) URL.revokeObjectURL(entry.audioUrl);
         entry.audioUrl = URL.createObjectURL(file);
         entry.title = title;
@@ -967,7 +968,7 @@
         <div class="playlist-empty">
           尚未匯入歌曲。<br>
           點擊上方「📂 批量匯入歌單與歌詞」<br>
-          可一次全選 MP3 與同名 .lrc 檔！
+          在 iPhone 檔案 App 內選取歌曲與 .lrc 即可！
         </div>`;
       return;
     }
@@ -1084,7 +1085,6 @@
     return `[${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}]`;
   }
 
-  // 解析手動輸入的時間字串（支援 "01:35.67" 或純秒數 "95.67"）
   function parseManualTime(str) {
     const clean = str.replace(/[\[\]\s]/g, '');
     if (!clean) return null;
@@ -1097,7 +1097,7 @@
       const val = parseFloat(clean);
       if (!isNaN(val)) return Math.max(0, val);
     }
-    return undefined; // 格式無效
+    return undefined;
   }
 
   function initTapLines() {
@@ -1111,7 +1111,6 @@
     renderTapList();
   }
 
-  // 把目前正在播放的歌詞（含時間軸）載入右側編輯
   importCurrentLrcBtn.addEventListener('click', () => {
     if (!lyricsData || lyricsData.length === 0) {
       alert("目前沒有載入任何動態歌詞！");
@@ -1131,7 +1130,6 @@
       if (item.time !== null) div.classList.add('done');
       if (idx === tapCursor) div.classList.add('current');
 
-      // 1. 可點擊修改的時間標籤
       const timeSpan = document.createElement('span');
       timeSpan.className = 'tap-time' + (item.time === null ? ' empty' : '');
       timeSpan.textContent = item.time !== null ? formatTimeTag(item.time) : '[--:--.--]';
@@ -1149,7 +1147,6 @@
         renderTapList(false);
       });
 
-      // 2. 行內直接改字輸入框
       const textInput = document.createElement('input');
       textInput.type = 'text';
       textInput.className = 'tap-text-input';
@@ -1161,18 +1158,17 @@
       textInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
-          textInput.blur(); // 按 Enter 完成改字並恢復空白鍵打拍
+          textInput.blur();
         }
       });
 
-      // 3. 右側單行操作按鈕（設為目前打拍行 / 在下方插入一行 / 刪除此行）
       const actions = document.createElement('div');
       actions.className = 'row-actions';
 
       const targetBtn = document.createElement('button');
       targetBtn.className = 'row-act-btn';
       targetBtn.textContent = '🎯';
-      targetBtn.title = '將打拍游標移到這一行（從這句開始重打）';
+      targetBtn.title = '將打拍游標移到這一行';
       targetBtn.addEventListener('click', () => {
         tapCursor = idx;
         renderTapList(false);
@@ -1186,7 +1182,6 @@
         tapLines.splice(idx + 1, 0, { text: '', time: null });
         if (tapCursor > idx) tapCursor++;
         renderTapList(false);
-        // 自動聚焦到剛新增那一行的文字框
         const newRowInput = tapList.children[idx + 1]?.querySelector('.tap-text-input');
         if (newRowInput) newRowInput.focus();
       });
@@ -1220,7 +1215,6 @@
     }
   }
 
-  // 所有時間整體平移函式
   function shiftAllTimes(deltaSeconds) {
     if (isNaN(deltaSeconds) || deltaSeconds === 0) return;
     let shiftedCount = 0;
@@ -1286,7 +1280,6 @@
   undoTapBtn.addEventListener('click', undoTap);
   resetTapBtn.addEventListener('click', resetTap);
 
-  // 鍵盤監聽：只要游標正在任何輸入框（左側貼上區、右側改字框、平移秒數框）打字，就不會誤觸空白鍵打拍
   window.addEventListener('keydown', (e) => {
     const isMakerActive = document.getElementById('makerView').classList.contains('active');
     const tag = document.activeElement?.tagName;
@@ -1419,10 +1412,10 @@
 
   // 初始化預設範例
   const sampleLRC = `
-[00:00.00] 切換至「打拍子做 LRC」分頁可編輯已導入的歌詞
-[00:04.00] 右側支援直接改字、新增或刪除單行、手動微調時間
-[00:08.50] 也能一鍵將所有時間點整體提早或延後平移
-[00:13.00] 完成後按「套用到目前歌曲」或「下載 .lrc」即可
+[00:00.00] 已解除 iOS 選檔限制，可直接在檔案 App 全選匯入
+[00:04.00] 若從 Google Drive 選檔仍為灰色，請先拷貝至「我的 iPhone」
+[00:08.50] 切換至「打拍子做 LRC」分頁可改字、增刪行或整體平移時間
+[00:13.00] 底部可切換「列表循環 / 單曲循環 / 單曲播完即停」
   `.trim();
   lyricsData = parseLRC(sampleLRC);
   renderLyrics();
