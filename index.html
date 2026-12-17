@@ -307,10 +307,10 @@
 
   .playlist-empty {
     text-align: center;
-    color: rgba(255, 255, 255, 0.45);
+    color: rgba(255, 255, 255, 0.55);
     font-size: 13px;
-    padding: 32px 16px;
-    line-height: 1.6;
+    padding: 28px 16px;
+    line-height: 1.65;
   }
 
   .track-item {
@@ -591,7 +591,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
     width: 100%;
     max-width: 680px;
   }
@@ -603,7 +604,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 320px;
+    max-width: 240px;
   }
 
   .icon-btn {
@@ -614,7 +615,7 @@
     border-radius: 14px;
     font-size: 12px;
     cursor: pointer;
-    transition: background 0.2s;
+    transition: background 0.2s, border-color 0.2s;
     white-space: nowrap;
   }
 
@@ -637,7 +638,7 @@
     .maker-container { grid-template-columns: 1fr; }
     .lyric-line { padding: 12px 0; }
     .lyrics-list { padding: 0 7%; }
-    .track-title { max-width: 160px; }
+    .track-title { max-width: 150px; }
   }
 </style>
 </head>
@@ -651,7 +652,6 @@
     </div>
 
     <div class="file-actions">
-      <!-- 移除 accept 屬性，解除 iOS 對 .lrc 自訂副檔名的過濾反灰限制 -->
       <label class="btn btn-primary" title="可同時多選多首音訊與多份 .lrc 歌詞檔，自動依同名配對">
         📂 批量匯入歌單與歌詞
         <input type="file" id="batchInput" multiple>
@@ -674,9 +674,8 @@
 
         <div class="control-group" id="sizeGroup">
           <span class="group-label">字級</span>
-          <span class="group-label">字級</span>
-		  <button class="seg-btn" data-size="24px">迷你</button>
-          <button class="seg-btn" data-size="30px">小</button>
+          <button class="seg-btn" data-size="24px">迷你</button>
+		  <button class="seg-btn" data-size="30px">小</button>
           <button class="seg-btn active" data-size="36px">中</button>
           <button class="seg-btn" data-size="42px">大</button>
           <button class="seg-btn" data-size="48px">特大</button>
@@ -709,7 +708,7 @@
             <div class="playlist-empty">
               尚未匯入歌曲。<br>
               點擊上方「📂 批量匯入歌單與歌詞」<br>
-              在 iPhone 檔案 App 內選取歌曲與 .lrc 即可！
+              可一次選取音訊與同名 .lrc 檔！
             </div>
           </div>
         </aside>
@@ -769,9 +768,10 @@
       <button class="icon-btn" id="prevTrackBtn" title="上一首">⏮</button>
       <div class="track-title" id="trackTitle">尚未載入音訊</div>
       <button class="icon-btn" id="nextTrackBtn" title="下一首">⏭</button>
+      <button class="icon-btn" id="shuffleBtn" title="切換隨機播放">🔀 隨機</button>
       <button class="icon-btn loop-active" id="playModeBtn" title="切換播放循環模式">🔁 列表循環</button>
     </div>
-    <audio id="audioPlayer" controls></audio>
+    <audio id="audioPlayer" controls playsinline></audio>
   </div>
 
 <script>
@@ -789,6 +789,7 @@
   const playlistCount = document.getElementById('playlistCount');
   const prevTrackBtn = document.getElementById('prevTrackBtn');
   const nextTrackBtn = document.getElementById('nextTrackBtn');
+  const shuffleBtn = document.getElementById('shuffleBtn');
   const playModeBtn = document.getElementById('playModeBtn');
 
   const rawLyricsInput = document.getElementById('rawLyricsInput');
@@ -814,11 +815,18 @@
     { id: 'single-stop', label: '➡️ 單曲播完即停', activeStyle: false }
   ];
   let playModeIdx = 0;
+  let isShuffle = false;
 
   let tapLines = [];
   let tapCursor = 0;
 
-  // ================= 外觀設定 =================
+  const sampleLRC = `
+[00:00.00] 點擊右上角「📂 批量匯入歌單與歌詞」選擇歌曲與 .lrc
+[00:04.50] 底部可切換「🔀 隨機播放」與循環模式
+[00:09.00] 切換至「打拍子做 LRC」可改字、增刪行或整體平移時間
+  `.trim();
+
+  // ================= 外觀與播放設定 =================
   const savedPrefs = JSON.parse(localStorage.getItem('lyrics_player_prefs') || '{}');
 
   function applyAlign(align) {
@@ -856,6 +864,25 @@
     savePrefs({ playModeIdx });
   }
 
+  function applyShuffle(enabled) {
+    isShuffle = Boolean(enabled);
+    shuffleBtn.classList.toggle('loop-active', isShuffle);
+    shuffleBtn.textContent = isShuffle ? '🔀 隨機開' : '🔀 隨機';
+    savePrefs({ isShuffle });
+  }
+
+  function getNextTrackIndex() {
+    if (playlist.length <= 1) return 0;
+    if (isShuffle) {
+      let nextIdx;
+      do {
+        nextIdx = Math.floor(Math.random() * playlist.length);
+      } while (nextIdx === currentTrackIndex);
+      return nextIdx;
+    }
+    return (currentTrackIndex + 1) % playlist.length;
+  }
+
   function savePrefs(partial) {
     const current = JSON.parse(localStorage.getItem('lyrics_player_prefs') || '{}');
     localStorage.setItem('lyrics_player_prefs', JSON.stringify({ ...current, ...partial }));
@@ -870,14 +897,16 @@
   document.querySelectorAll('#themeGroup .theme-dot').forEach(dot => {
     dot.addEventListener('click', () => applyTheme(dot.dataset.theme));
   });
+  shuffleBtn.addEventListener('click', () => applyShuffle(!isShuffle));
   playModeBtn.addEventListener('click', () => applyPlayMode(playModeIdx + 1));
 
   if (savedPrefs.align) applyAlign(savedPrefs.align);
   if (savedPrefs.size) applySize(savedPrefs.size);
   if (savedPrefs.theme) applyTheme(savedPrefs.theme);
   if (typeof savedPrefs.playModeIdx === 'number') applyPlayMode(savedPrefs.playModeIdx);
+  if (typeof savedPrefs.isShuffle === 'boolean') applyShuffle(savedPrefs.isShuffle);
 
-  // ================= 批量匯入與同名自動配對 =================
+  // ================= 工具函式 =================
   function getBaseName(filename) {
     return filename.replace(/\.[^/.]+$/, "").trim();
   }
@@ -894,6 +923,7 @@
     });
   }
 
+  // ================= 本地批量匯入 =================
   batchInput.addEventListener('change', async (e) => {
     const files = Array.from(e.target.files);
     if (!files.length) return;
@@ -911,8 +941,6 @@
 
       const isLrc = (ext === 'lrc' || ext === 'txt');
       const isAudio = file.type.startsWith('audio/') || audioExts.includes(ext);
-
-      // 略過非音訊也非歌詞的雜檔（例如誤選到圖片或 json）
       if (!isLrc && !isAudio) continue;
 
       if (!map.has(key)) {
@@ -950,7 +978,8 @@
     renderPlaylist();
 
     if (hadNoTracksBefore && playlist.length > 0) {
-      playTrack(0, true);
+      const startIdx = isShuffle ? Math.floor(Math.random() * playlist.length) : 0;
+      playTrack(startIdx, true);
       playlistDrawer.classList.add('open');
     } else if (currentTrackIndex >= 0 && playlist[currentTrackIndex]) {
       loadTrackLyrics(playlist[currentTrackIndex]);
@@ -968,7 +997,7 @@
         <div class="playlist-empty">
           尚未匯入歌曲。<br>
           點擊上方「📂 批量匯入歌單與歌詞」<br>
-          在 iPhone 檔案 App 內選取歌曲與 .lrc 即可！
+          可一次選取音訊與同名 .lrc 檔！
         </div>`;
       return;
     }
@@ -1032,16 +1061,14 @@
 
   nextTrackBtn.addEventListener('click', () => {
     if (!playlist.length) return;
-    const nextIdx = (currentTrackIndex + 1) % playlist.length;
-    playTrack(nextIdx, true);
+    playTrack(getNextTrackIndex(), true);
   });
 
   audioPlayer.addEventListener('ended', () => {
     const mode = PLAY_MODES[playModeIdx].id;
     if (mode === 'single-loop') return;
     if (mode === 'list-loop' && playlist.length > 0) {
-      const nextIdx = (currentTrackIndex + 1) % playlist.length;
-      playTrack(nextIdx, true);
+      playTrack(getNextTrackIndex(), true);
     }
   });
 
@@ -1411,12 +1438,6 @@
   window.addEventListener('resize', () => centerActiveLine(activeIndex === -1 ? 0 : activeIndex, false));
 
   // 初始化預設範例
-  const sampleLRC = `
-[00:00.00] 已解除 iOS 選檔限制，可直接在檔案 App 全選匯入
-[00:04.00] 若從 Google Drive 選檔仍為灰色，請先拷貝至「我的 iPhone」
-[00:08.50] 切換至「打拍子做 LRC」分頁可改字、增刪行或整體平移時間
-[00:13.00] 底部可切換「列表循環 / 單曲循環 / 單曲播完即停」
-  `.trim();
   lyricsData = parseLRC(sampleLRC);
   renderLyrics();
 </script>
