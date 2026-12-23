@@ -22,8 +22,8 @@
   }
 
   /* 五種背景主題變數 */
-  body[data-theme="green"] {
-    --bg-gradient: radial-gradient(circle at 50% 25%, #143827 0%, #06120c 78%);
+  body[data-theme="blue"] {
+    --bg-gradient: radial-gradient(circle at 50% 25%, #1b2a4a 0%, #0b101d 78%);
   }
   body[data-theme="gold"] {
     --bg-gradient: radial-gradient(circle at 50% 25%, #494908 0%, #171702 58%);
@@ -34,8 +34,8 @@
   body[data-theme="orange"] {
     --bg-gradient: radial-gradient(circle at 50% 25%, #472412 0%, #160a04 78%);
   }
-  body[data-theme="blue"] {
-    --bg-gradient: radial-gradient(circle at 50% 25%, #1b2a4a 0%, #0b101d 78%);
+  body[data-theme="green"] {
+    --bg-gradient: radial-gradient(circle at 50% 25%, #143827 0%, #06120c 78%);
   }
 
   * {
@@ -53,7 +53,7 @@
   body {
     background: var(--bg-gradient);
     color: var(--text-active);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "Hiragino Kaku Gothic ProN", sans-serif;
     height: 100vh;
     height: 100dvh;
     display: flex;
@@ -316,12 +316,27 @@
     text-align: var(--lyric-align);
     transform-origin: var(--lyric-origin);
     font-weight: 700;
-    line-height: 1.48;
+    line-height: 1.6;
     color: var(--text-inactive);
     filter: blur(1.4px);
     transform: scale(0.95);
     transition: color 0.4s ease, filter 0.4s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), font-size 0.25s ease;
     cursor: pointer;
+  }
+
+  /* 日文振假名（Furigana / Ruby）樣式 */
+  .lyric-line ruby {
+    ruby-align: center;
+  }
+  .lyric-line rt {
+    font-size: 0.45em;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.72);
+    letter-spacing: 0.04em;
+    padding-bottom: 1px;
+  }
+  .lyric-line.active rt {
+    color: rgba(255, 255, 255, 0.88);
   }
 
   .lyric-line:hover {
@@ -922,23 +937,23 @@
 
     <div class="repeat-divider"></div>
 
-    <!-- 當下單曲循環次數 (1~10 次) -->
+    <!-- 當下單曲循環次數 (0 = ∞ 無限, 1~10 次) -->
     <div class="aa-row">
       <div class="aa-label" style="display:flex; justify-content:space-between; align-items:center;">
-        <span>單曲循環次數</span>
+        <span>單曲循環次數（每首播幾次）</span>
         <span id="songRepeatLabel" style="color:#fff; font-weight:700;">∞ 無限</span>
       </div>
       <div class="repeat-stepper">
         <button class="repeat-btn" id="songRepeatDecBtn">−</button>
-        <input type="range" id="songRepeatSlider" class="seek-slider" min="1" max="10" step="1" value="1" style="flex:1;">
+        <input type="range" id="songRepeatSlider" class="seek-slider" min="0" max="10" step="1" value="0" style="flex:1;">
         <button class="repeat-btn" id="songRepeatIncBtn">＋</button>
       </div>
     </div>
 
-    <!-- 列表全部歌曲循環次數 (0 = 無限, 1~10 輪) -->
+    <!-- 列表全部歌曲循環次數 (0 = ∞ 無限, 1~10 輪) -->
     <div class="aa-row">
       <div class="aa-label" style="display:flex; justify-content:space-between; align-items:center;">
-        <span>列表循環次數</span>
+        <span>列表循環次數（整份播幾輪）</span>
         <span id="listRepeatLabel" style="color:#fff; font-weight:700;">∞ 無限</span>
       </div>
       <div class="repeat-stepper">
@@ -960,13 +975,13 @@
 
         <aside class="playlist-drawer" id="playlistDrawer">
           <div class="playlist-header">
-            <span>播放清單</span>
+            <span>播放清單（同名自動配對）</span>
             <div style="display:flex; gap:6px;">
               <button class="btn" style="padding:4px 10px; font-size:12px;" id="clearPlaylistBtn">清空</button>
               <button class="btn" style="padding:4px 10px; font-size:12px;" id="closePlaylistBtn">✕</button>
             </div>
           </div>
-          <div class="playlist-hint">提示：曲目左滑刪除</div>
+          <div class="playlist-hint">提示：將曲目往左滑動可刪除</div>
           <div class="playlist-items" id="playlistItems">
             <div class="playlist-empty">
               尚未匯入歌曲。<br>
@@ -987,6 +1002,7 @@
             <button class="btn btn-primary" id="loadRawLyricsBtn">載入到右側 ➔</button>
           </div>
           <textarea id="rawLyricsInput" placeholder="在這裡貼上純文字歌詞，一行一句...
+支援日文振假名寫法，例如：忘(わす)れないで / 物語(ものがたり)
 也可以直接點擊右側「載入目前LRC」來編輯已有的歌詞時間軸。"></textarea>
         </div>
 
@@ -1060,7 +1076,7 @@
 
         <button class="ctrl-btn active" id="playModeBtn" title="列表循環">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-          <span class="mode-badge-text" id="repeatOneBadge" style="display:none;">1</span>
+          <span class="mode-badge-text" id="repeatOneBadge" style="display:none;">∞</span>
         </button>
       </div>
     </div>
@@ -1140,9 +1156,9 @@
   let isShuffle = false;
 
   // 兩組獨立循環次數狀態
-  let songRepeatTarget = 1;    // 每首歌要播幾次 (1~10)
+  let songRepeatTarget = 0;    // 0 = ∞ 無限, 1~10 = 每首播幾次
   let currentSongCount = 1;    // 目前這首歌已播到第幾次
-  let listRepeatTarget = 0;    // 整份清單要播幾輪 (0 = 無限, 1~10)
+  let listRepeatTarget = 0;    // 0 = ∞ 無限, 1~10 = 整份清單播幾輪
   let currentListRound = 1;    // 目前播到第幾輪
   let tracksPlayedInRound = 0; // 本輪已播完幾首不同的歌
 
@@ -1150,10 +1166,23 @@
   let tapCursor = 0;
 
   const sampleLRC = `
-[00:00.00] 點擊右上角「匯入」選擇歌曲與 .lrc 檔案
-[00:04.50] 播放清單內的曲目往左滑動即可單獨刪除
-[00:09.00] 點擊「Aa」可設定單曲循環次數與列表循環輪數
+[00:00.00] 忘(わす)れないで 忘(わす)れないでと
+[00:04.50] 僕(ぼく)らこのまま歩(ある)いていこうか
+[00:09.00] 支援日文振假名：在漢字後加上 (ひらがな) 即可顯示
   `.trim();
+
+  // ================= 日文振假名 (Furigana / Ruby) 轉換 =================
+  function formatFurigana(text) {
+    const escaped = text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    // 匹配漢字（含々、ヶ）後緊接小括號內的平假名／片假名
+    return escaped.replace(
+      /([\u4E00-\u9FFF\u3400-\u4DBF々ヶ]+)[（(]([\u3040-\u309F\u30A0-\u30FFー・]+)[)）]/g,
+      '<ruby>$1<rt>$2</rt></ruby>'
+    );
+  }
 
   // ================= Fisher-Yates 洗牌隊列邏輯 =================
   function buildShuffleQueue(firstIndex = -1, avoidFirstIndex = -1) {
@@ -1307,18 +1336,18 @@
 
   function syncAudioLoopFlag() {
     const mode = PLAY_MODES[playModeIdx];
-    // 僅在「單曲循環」且單曲次數設為 1 時才使用原生 loop；>1 時交給 ended 事件計數
-    audioPlayer.loop = (mode.id === 'single-loop' && songRepeatTarget === 1);
+    // 僅在「單曲循環」且單曲次數設為 0（∞ 無限）時使用原生 loop；1~10 時交給 ended 事件計數
+    audioPlayer.loop = (mode.id === 'single-loop' && songRepeatTarget === 0);
   }
 
   function updateRepeatBadge() {
     const mode = PLAY_MODES[playModeIdx];
     if (mode.id === 'single-loop') {
       repeatOneBadge.style.display = 'block';
-      repeatOneBadge.textContent = songRepeatTarget > 1 ? `${currentSongCount}/${songRepeatTarget}` : '1';
-    } else if (mode.id === 'list-loop' && (songRepeatTarget > 1 || listRepeatTarget > 0)) {
+      repeatOneBadge.textContent = songRepeatTarget === 0 ? '∞' : `${currentSongCount}/${songRepeatTarget}`;
+    } else if (mode.id === 'list-loop' && (songRepeatTarget > 0 || listRepeatTarget > 0)) {
       repeatOneBadge.style.display = 'block';
-      repeatOneBadge.textContent = songRepeatTarget > 1
+      repeatOneBadge.textContent = songRepeatTarget > 0
         ? `${currentSongCount}/${songRepeatTarget}`
         : `${currentListRound}/${listRepeatTarget}`;
     } else {
@@ -1327,10 +1356,10 @@
   }
 
   function applySongRepeat(count) {
-    const val = Math.min(10, Math.max(1, parseInt(count, 10) || 1));
+    const val = Math.min(10, Math.max(0, parseInt(count, 10) || 0));
     songRepeatTarget = val;
     songRepeatSlider.value = val;
-    songRepeatLabel.textContent = val === 1 ? '∞ 無限' : `${val} 次`;
+    songRepeatLabel.textContent = val === 0 ? '∞ 無限' : `${val} 次`;
     savePrefs({ songRepeatTarget: val });
     syncAudioLoopFlag();
     updateRepeatBadge();
@@ -1773,12 +1802,12 @@
     playTrack(getNextTrackIndex(), true, true);
   });
 
-  // 播完事件：獨立計算「單曲循環次數」與「列表循環輪數」
+  // 播完事件：獨立計算「單曲循環次數 (0=無限, 1~10)」與「列表循環輪數 (0=無限, 1~10)」
   audioPlayer.addEventListener('ended', () => {
     const mode = PLAY_MODES[playModeIdx].id;
 
     if (mode === 'single-stop') {
-      if (currentSongCount < songRepeatTarget) {
+      if (songRepeatTarget > 0 && currentSongCount < songRepeatTarget) {
         currentSongCount++;
         updateRepeatBadge();
         audioPlayer.currentTime = 0;
@@ -1788,7 +1817,7 @@
     }
 
     if (mode === 'single-loop') {
-      if (songRepeatTarget > 1) {
+      if (songRepeatTarget > 0) {
         if (currentSongCount < songRepeatTarget) {
           currentSongCount++;
           updateRepeatBadge();
@@ -1803,7 +1832,7 @@
     }
 
     if (mode === 'list-loop' && playlist.length > 0) {
-      if (currentSongCount < songRepeatTarget) {
+      if (songRepeatTarget > 0 && currentSongCount < songRepeatTarget) {
         currentSongCount++;
         updateRepeatBadge();
         audioPlayer.currentTime = 0;
@@ -2156,7 +2185,7 @@
     lyricsData.forEach((item) => {
       const div = document.createElement('div');
       div.className = 'lyric-line';
-      div.textContent = item.text;
+      div.innerHTML = formatFurigana(item.text);
       div.addEventListener('click', () => {
         if (audioPlayer.src) {
           audioPlayer.currentTime = item.time;
