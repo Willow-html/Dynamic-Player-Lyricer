@@ -339,6 +339,14 @@
     color: rgba(255, 255, 255, 0.88);
   }
 
+  /* 隱藏 Furigana 時不顯示假名，並微調行距讓版面更緊湊 */
+  body.hide-furigana .lyric-line rt {
+    display: none;
+  }
+  body.hide-furigana .lyric-line {
+    line-height: 1.48;
+  }
+
   .lyric-line:hover {
     color: rgba(255, 255, 255, 0.65);
     filter: blur(0px);
@@ -935,12 +943,20 @@
       </div>
     </div>
 
+    <div class="aa-row">
+      <div class="aa-label">振り仮名</div>
+      <div class="seg-group" id="furiganaGroup">
+        <button class="seg-btn active" data-furigana="on">ON</button>
+        <button class="seg-btn" data-furigana="off">OFF</button>
+      </div>
+    </div>
+
     <div class="repeat-divider"></div>
 
     <!-- 當下單曲循環次數 (0 = ∞ 無限, 1~10 次) -->
     <div class="aa-row">
       <div class="aa-label" style="display:flex; justify-content:space-between; align-items:center;">
-        <span>單曲循環次數（每首播幾次）</span>
+        <span>單曲循環次數</span>
         <span id="songRepeatLabel" style="color:#fff; font-weight:700;">∞ 無限</span>
       </div>
       <div class="repeat-stepper">
@@ -953,7 +969,7 @@
     <!-- 列表全部歌曲循環次數 (0 = ∞ 無限, 1~10 輪) -->
     <div class="aa-row">
       <div class="aa-label" style="display:flex; justify-content:space-between; align-items:center;">
-        <span>列表循環次數（整份播幾輪）</span>
+        <span>列表循環次數</span>
         <span id="listRepeatLabel" style="color:#fff; font-weight:700;">∞ 無限</span>
       </div>
       <div class="repeat-stepper">
@@ -1076,7 +1092,7 @@
 
         <button class="ctrl-btn active" id="playModeBtn" title="列表循環">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-          <span class="mode-badge-text" id="repeatOneBadge" style="display:none;">∞</span>
+          <span class="mode-badge-text" id="repeatOneBadge" style="display:none;">1</span>
         </button>
       </div>
     </div>
@@ -1168,7 +1184,7 @@
   const sampleLRC = `
 [00:00.00] 忘(わす)れないで 忘(わす)れないでと
 [00:04.50] 僕(ぼく)らこのまま歩(ある)いていこうか
-[00:09.00] 支援日文振假名：在漢字後加上 (ひらがな) 即可顯示
+[00:09.00] 可在「Aa」面板中自由切換日文振假名顯示或隱藏
   `.trim();
 
   // ================= 日文振假名 (Furigana / Ruby) 轉換 =================
@@ -1177,7 +1193,6 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
-    // 匹配漢字（含々、ヶ）後緊接小括號內的平假名／片假名
     return escaped.replace(
       /([\u4E00-\u9FFF\u3400-\u4DBF々ヶ]+)[（(]([\u3040-\u309F\u30A0-\u30FFー・]+)[)）]/g,
       '<ruby>$1<rt>$2</rt></ruby>'
@@ -1334,9 +1349,18 @@
     savePrefs({ theme: safeTheme });
   }
 
+  function applyFurigana(show) {
+    const isShow = Boolean(show);
+    document.body.classList.toggle('hide-furigana', !isShow);
+    document.querySelectorAll('#furiganaGroup .seg-btn').forEach(btn => {
+      btn.classList.toggle('active', (btn.dataset.furigana === 'on') === isShow);
+    });
+    savePrefs({ showFurigana: isShow });
+    setTimeout(() => centerActiveLine(activeIndex === -1 ? 0 : activeIndex, false), 50);
+  }
+
   function syncAudioLoopFlag() {
     const mode = PLAY_MODES[playModeIdx];
-    // 僅在「單曲循環」且單曲次數設為 0（∞ 無限）時使用原生 loop；1~10 時交給 ended 事件計數
     audioPlayer.loop = (mode.id === 'single-loop' && songRepeatTarget === 0);
   }
 
@@ -1344,7 +1368,7 @@
     const mode = PLAY_MODES[playModeIdx];
     if (mode.id === 'single-loop') {
       repeatOneBadge.style.display = 'block';
-      repeatOneBadge.textContent = songRepeatTarget === 0 ? '∞' : `${currentSongCount}/${songRepeatTarget}`;
+      repeatOneBadge.textContent = songRepeatTarget === 0 ? '1' : `${currentSongCount}/${songRepeatTarget}`;
     } else if (mode.id === 'list-loop' && (songRepeatTarget > 0 || listRepeatTarget > 0)) {
       repeatOneBadge.style.display = 'block';
       repeatOneBadge.textContent = songRepeatTarget > 0
@@ -1407,6 +1431,9 @@
   document.querySelectorAll('#themeGroup .theme-dot').forEach(dot => {
     dot.addEventListener('click', () => applyTheme(dot.dataset.theme));
   });
+  document.querySelectorAll('#furiganaGroup .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyFurigana(btn.dataset.furigana === 'on'));
+  });
   shuffleBtn.addEventListener('click', () => applyShuffle(!isShuffle));
   playModeBtn.addEventListener('click', () => applyPlayMode(playModeIdx + 1));
 
@@ -1421,6 +1448,7 @@
   if (savedPrefs.align) applyAlign(savedPrefs.align);
   if (savedPrefs.size) applySize(savedPrefs.size);
   if (savedPrefs.theme) applyTheme(savedPrefs.theme);
+  if (typeof savedPrefs.showFurigana === 'boolean') applyFurigana(savedPrefs.showFurigana);
   if (typeof savedPrefs.songRepeatTarget === 'number') applySongRepeat(savedPrefs.songRepeatTarget);
   if (typeof savedPrefs.listRepeatTarget === 'number') applyListRepeat(savedPrefs.listRepeatTarget);
   if (typeof savedPrefs.playModeIdx === 'number') applyPlayMode(savedPrefs.playModeIdx);
